@@ -2,10 +2,10 @@ import tailwindcss from "@tailwindcss/vite";
 import { readdirSync, readFileSync } from "node:fs";
 import { imageSize } from "image-size";
 
-// File list of public/projects, injected at build time. import.meta.glob on /public
-// made Vite copy every image/video into _nuxt, doubling the deploy size.
+// File list of media/projects (served from R2, see scripts/sync-media.mjs), injected at build time
+// as "/projects/<id>/..." paths. The folder is not in /public, so Vercel doesn't deploy the files.
 // shortcut: scanned once at startup, so restart `nuxt dev` after adding media files.
-const mediaFiles = readdirSync("public/projects", { recursive: true })
+const mediaFiles = readdirSync("media/projects", { recursive: true })
   .map((f) => `/projects/${String(f).replaceAll("\\", "/")}`)
   .sort();
 
@@ -14,7 +14,7 @@ const imageSizes = Object.fromEntries(
   mediaFiles
     .filter((f) => /^\/projects\/[^/]+\/(images\/[^/]+|cover)\.(jpe?g|png|webp|gif)$/i.test(f))
     .map((f) => {
-      const { width = 3, height = 2, orientation = 1 } = imageSize(readFileSync(`public${f}`));
+      const { width = 3, height = 2, orientation = 1 } = imageSize(readFileSync(`media${f}`));
       // EXIF orientations 5-8 are rotated 90°: the browser shows them with swapped sides
       return [f, orientation >= 5 ? [height, width] : [width, height]];
     }),
@@ -26,7 +26,6 @@ export default defineNuxtConfig({
   experimental: {
     appManifest: false
   },
-  modules: ["@nuxt/image"],
   vite: {
     plugins: [
       tailwindcss()
@@ -52,9 +51,5 @@ export default defineNuxtConfig({
         { rel: "icon", type: "image/png", href: "/favicon.png" },
       ],
     },
-  },
-  image: {
-    quality: 85,
-    format: ["webp", "jpg"],
   },
 });

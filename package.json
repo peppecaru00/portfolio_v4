@@ -15,9 +15,9 @@
     "vue-router": "^4.5.0"
   },
   "devDependencies": {
-    "@nuxt/image": "^1.10.0",
     "@tailwindcss/vite": "^4.3.2",
     "image-size": "^2.0.2",
+    "sharp": "^0.35.5",
     "tailwindcss": "^4.3.2",
     "typescript": "^5.8.0"
   }

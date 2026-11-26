@@ -20,16 +20,20 @@
         @click="onBackdropClick"
         @dblclick="onDoubleClick"
       >
-        <img
-          ref="img"
-          :key="images[index]"
-          :src="images[index]"
-          :alt="`${title} - Image ${index + 1}`"
-          class="max-w-[92vw] max-h-[86svh] md:max-w-[86vw] object-contain rounded-md will-change-transform"
-          :class="pointers.size ? '' : 'transition-transform duration-200 ease-out'"
-          :style="{ transform: `translate(${x}px, ${y}px) scale(${scale})` }"
-          draggable="false"
-        />
+        <!-- old and new photo overlap while they slide in the direction of travel -->
+        <Transition :name="direction > 0 ? 'lb-next' : 'lb-prev'">
+          <div :key="images[index]" class="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <img
+              ref="img"
+              :src="imageSrc(images[index], 2048)"
+              :alt="`${title} - Image ${index + 1}`"
+              class="pointer-events-auto max-w-[92vw] max-h-[86svh] md:max-w-[86vw] object-contain rounded-md will-change-transform"
+              :class="pointers.size ? '' : 'transition-transform duration-200 ease-out'"
+              :style="{ transform: `translate(${x}px, ${y}px) scale(${scale})` }"
+              draggable="false"
+            />
+          </div>
+        </Transition>
       </div>
 
       <button
@@ -66,6 +70,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { imageSrc } from "~/utils/media";
 
 const props = defineProps<{ images: string[]; title: string }>();
 // v-model:index – the parent unmounts the lightbox when this becomes null
@@ -87,9 +92,19 @@ let downOnBackdrop = false;
 const onBackdropClick = () => {
   if (!moved && downOnBackdrop) close();
 };
+const direction = ref(1);
 const go = (step: number) => {
+  direction.value = step;
   index.value = (index.value + step + props.images.length) % props.images.length;
 };
+// Warm the cache for the neighbours, so the next photo is ready when it slides in.
+const preloadNeighbours = () => {
+  for (const step of [1, -1]) {
+    const n = props.images.length;
+    new Image().src = imageSrc(props.images[(index.value + step + n) % n], 2048);
+  }
+};
+watch(index, preloadNeighbours);
 const resetZoom = () => {
   scale.value = 1;
   x.value = 0;
@@ -198,6 +213,7 @@ onMounted(() => {
   document.documentElement.style.overflow = "hidden";
   window.addEventListener("keydown", onKey);
   closeBtn.value?.focus();
+  preloadNeighbours();
 });
 onBeforeUnmount(() => {
   document.documentElement.style.overflow = "";
@@ -205,3 +221,42 @@ onBeforeUnmount(() => {
   (lastFocus as HTMLElement | null)?.focus?.();
 });
 </script>
+
+<style scoped>
+.lb-next-enter-active,
+.lb-next-leave-active,
+.lb-prev-enter-active,
+.lb-prev-leave-active {
+  transition:
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.4s ease,
+    filter 0.4s ease;
+}
+.lb-next-enter-from,
+.lb-prev-leave-to {
+  transform: translateX(12%) scale(0.94);
+  opacity: 0;
+  filter: blur(8px);
+}
+.lb-next-leave-to,
+.lb-prev-enter-from {
+  transform: translateX(-12%) scale(0.94);
+  opacity: 0;
+  filter: blur(8px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-next-enter-active,
+  .lb-next-leave-active,
+  .lb-prev-enter-active,
+  .lb-prev-leave-active {
+    transition: opacity 0.2s ease;
+  }
+  .lb-next-enter-from,
+  .lb-next-leave-to,
+  .lb-prev-enter-from,
+  .lb-prev-leave-to {
+    transform: none;
+    filter: none;
+  }
+}
+</style>

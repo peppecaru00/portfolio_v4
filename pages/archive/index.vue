@@ -35,15 +35,18 @@
           @mouseenter="playHoverVideo"
           @mouseleave="pauseHoverVideo"
         >
-          <figure class="cover">
-            <NuxtImg
+          <figure class="cover bg-white/5">
+            <!-- lazy: covers of the hidden layout never download; the first row is fetched first -->
+            <img
               v-if="project.image"
               :alt="project.title"
               class="cover"
               loading="lazy"
-              :src="project.image"
-              :sizes="layout.key === 'mobile' ? `xs:${vw(ratio, row)}vw` : `xs:100vw md:${vw(ratio, row)}vw`"
-              format="webp"
+              :fetchpriority="r === 0 ? 'high' : 'auto'"
+              decoding="async"
+              :src="imageSrc(project.image)"
+              :srcset="imageSrcset(project.image)"
+              :sizes="`${vw(ratio, row)}vw`"
             />
             <video
               v-if="project.coverVideo"
@@ -75,7 +78,7 @@
 import { ref, computed, onMounted, onBeforeUnmount, nextTick, watch } from "vue";
 import { useProjects } from "~/composables/useProjects";
 import type { Project } from "~/data/projects";
-import { playHoverVideo, pauseHoverVideo } from "~/utils/media";
+import { playHoverVideo, pauseHoverVideo, imageSrc, imageSrcset } from "~/utils/media";
 
 useSeoMeta({
   title: "Archive",

@@ -20,7 +20,7 @@
           :class="{ 'opacity-0': !isPlaying && !currentTime && !switching }"
           playsinline
           preload="none"
-          :poster="switching ? undefined : effectiveImage"
+          :poster="switching ? undefined : posterUrl"
           :src="currentVideo"
           @timeupdate="onTimeUpdate"
           @loadedmetadata="onLoadedMetadata"
@@ -30,9 +30,10 @@
         ></video>
 
         <!-- Placeholder Image (Poster fallback for better control) -->
-        <NuxtImg
+        <img
           v-if="effectiveImage && !isPlaying && currentTime === 0 && !switching"
-          :src="effectiveImage"
+          :src="posterUrl"
+          fetchpriority="high"
           class="absolute w-full h-full object-contain top-0 left-0 z-0"
           alt="Video Poster"
         />
@@ -194,13 +195,14 @@
             :aria-label="`Open image ${item.index + 1} of ${galleryImages.length}`"
             @click="lightboxIndex = item.index"
           >
-            <NuxtImg
+            <img
               :alt="`${project.title} - Image ${item.index + 1}`"
               class="size-full object-cover"
               loading="lazy"
-              :src="item.src"
-              format="webp"
-              sizes="100vw md:50vw"
+              decoding="async"
+              :src="imageSrc(item.src)"
+              :srcset="imageSrcset(item.src)"
+              sizes="(min-width: 768px) 50vw, 100vw"
             />
           </button>
         </figure>
@@ -227,13 +229,14 @@
         >
           <div class="w-full relative overflow-hidden aspect-[10/6] z-10 rounded-md">
             <figure class="cover">
-              <NuxtImg
+              <img
                 v-if="nextProject.image"
                 :alt="nextProject.title"
                 class="cover"
                 loading="lazy"
-                :src="nextProject.image"
-                format="webp"
+                :src="imageSrc(nextProject.image)"
+                :srcset="imageSrcset(nextProject.image)"
+                sizes="(min-width: 768px) 42rem, 100vw"
               />
               <video
                 v-if="nextProject.coverVideo"
@@ -276,7 +279,7 @@ import { computed, onMounted, onBeforeUnmount, ref, watch, nextTick } from "vue"
 import { useRoute } from "vue-router";
 import { useProjects } from "~/composables/useProjects";
 import { imageRatio } from "~/data/projects";
-import { playHoverVideo, pauseHoverVideo } from "~/utils/media";
+import { playHoverVideo, pauseHoverVideo, imageSrc, imageSrcset } from "~/utils/media";
 
 const route = useRoute();
 const { projects, getProjectById } = useProjects();
@@ -508,14 +511,15 @@ const effectiveImage = computed(() => {
   if (galleryImages.value.length > 0) return galleryImages.value[0];
   return "";
 });
+const posterUrl = computed(() => imageSrc(effectiveImage.value, 2048));
 
 useSeoMeta({
   title: computed(() => project.value?.title || "Project"),
   ogTitle: computed(() => project.value?.title || "Project"),
   description: computed(() => project.value?.description || project.value?.category),
   ogDescription: computed(() => project.value?.description || project.value?.category),
-  ogImage: computed(() => effectiveImage.value),
-  twitterImage: computed(() => effectiveImage.value),
+  ogImage: computed(() => imageSrc(effectiveImage.value)),
+  twitterImage: computed(() => imageSrc(effectiveImage.value)),
 });
 
 // Hover previews are ~300 KB: preload them on mouse devices so hover starts instantly; touch devices skip them.

@@ -140,7 +140,7 @@ export const projects: Project[] = Object.entries(projectFiles).map(
       aspectRatio: aspectRatio,
       description: description,
       metaData: rest,
-      coverVideo: previewFile || resolveMediaUrl(coverVideoUrl),
+      coverVideo: resolveMediaUrl(previewFile || coverVideoUrl),
       type: projectType,
       gallery: resolvedPhotos.length
         ? resolvedPhotos
