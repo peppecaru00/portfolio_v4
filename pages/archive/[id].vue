@@ -245,7 +245,7 @@
                 muted
                 playsinline
                 :preload="previewPreload"
-                :src="nextProject.coverVideo"
+                :src="(hdPreviews && nextProject.coverVideoHd) || nextProject.coverVideo"
               ></video>
             </figure>
           </div>
@@ -524,10 +524,12 @@ useSeoMeta({
 
 // Hover previews are ~300 KB: preload them on mouse devices so hover starts instantly; touch devices skip them.
 const previewPreload = ref<"auto" | "none">("none");
+const hdPreviews = ref(false); // 1080p hover clip on high-DPI / very wide screens
 
 onMounted(() => {
   document.body.className = "page-project";
   if (matchMedia("(hover: hover)").matches) previewPreload.value = "auto";
+  hdPreviews.value = devicePixelRatio >= 1.5 || innerWidth >= 2000;
 
   const observer = new IntersectionObserver(
     (entries) => {

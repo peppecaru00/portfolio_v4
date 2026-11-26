@@ -17,6 +17,8 @@ export interface Project {
   description?: string;
   metaData?: Record<string, any>;
   coverVideo?: string;
+  /** 1080p hover clip for high-DPI screens. */
+  coverVideoHd?: string;
   type: "video" | "photo";
   gallery: string[];
 }
@@ -80,10 +82,11 @@ export const projects: Project[] = Object.entries(projectFiles).map(
 
     // Small hover clip for the archive cards; falls back to cover.mp4.
     const previewFile = assets.find((f) => f.endsWith("/preview.mp4"));
+    const previewHdFile = assets.find((f) => f.endsWith("/preview_hd.mp4"));
 
     // 2. Resolve Main Video
     const mainVideoFile = assets.find(
-      (f) => videoExt.test(f) && !f.includes("/cover.") && f !== previewFile,
+      (f) => videoExt.test(f) && !f.includes("/cover.") && f !== previewFile && f !== previewHdFile,
     );
 
     // If project.json didn't provide a videoUrl, try to find the best match
@@ -141,6 +144,7 @@ export const projects: Project[] = Object.entries(projectFiles).map(
       description: description,
       metaData: rest,
       coverVideo: resolveMediaUrl(previewFile || coverVideoUrl),
+      coverVideoHd: resolveMediaUrl(previewHdFile),
       type: projectType,
       gallery: resolvedPhotos.length
         ? resolvedPhotos

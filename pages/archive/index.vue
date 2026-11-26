@@ -54,8 +54,8 @@
               loop
               muted
               playsinline
-              :preload="layout.key === 'mobile' ? 'none' : previewPreload"
-              :src="project.coverVideo"
+              preload="none"
+              :src="(hdPreviews && project.coverVideoHd) || project.coverVideo"
             ></video>
           </figure>
           <div class="absolute inset-0 z-30 flex flex-col items-center justify-center p-4 opacity-0 bg-black/50 group-hover:opacity-100 transition-opacity duration-500">
@@ -134,6 +134,8 @@ const observeElements = () => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) {
           entry.target.classList.add("is-visible");
+          // mouse devices: start buffering the hover clip once its card is on screen
+          if (canHover) entry.target.querySelector("video")?.setAttribute("preload", "auto");
           observer?.unobserve(entry.target);
         }
       });
@@ -152,12 +154,15 @@ watch(activeTab, () => {
   });
 });
 
-// Hover previews are ~300 KB: preload them on mouse devices so hover starts instantly; touch devices skip them.
-const previewPreload = ref<"auto" | "none">("none");
+// Hover clips buffer only for cards on screen (see the observer), and only on mouse devices.
+let canHover = false;
+// 1080p clips (1-4 MB) where the 384p ones would look soft: high-DPI or very wide screens.
+const hdPreviews = ref(false);
 
 onMounted(() => {
   document.body.className = "page-archive";
-  if (matchMedia("(hover: hover)").matches) previewPreload.value = "auto";
+  canHover = matchMedia("(hover: hover)").matches;
+  hdPreviews.value = devicePixelRatio >= 1.5 || innerWidth >= 2000;
   observeElements();
 });
 
