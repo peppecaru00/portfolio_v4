@@ -265,7 +265,7 @@
     <div>
       <h1 class="text-2xl uppercase mb-4">Project not found</h1>
       <NuxtLink
-        to="/archive/"
+        to="/archive/videos"
         class="text-primary-dark hover:text-primary transition-colors uppercase text-sm"
       >
         ← Back to Archive

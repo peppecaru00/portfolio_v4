@@ -27,7 +27,7 @@
             <li>
               <NuxtLink
                 class="text-primary-dark hover:text-primary transition-colors"
-                to="/archive/"
+                to="/archive/videos"
                 active-class="text-primary"
               >
                 Archive
@@ -69,7 +69,7 @@
             <NuxtLink
               @click="isMenuOpen = false"
               class="text-primary-dark hover:text-primary transition-colors"
-              to="/archive/"
+              to="/archive/videos"
               active-class="text-primary"
             >
               Archive

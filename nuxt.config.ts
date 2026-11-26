@@ -1,5 +1,6 @@
 import tailwindcss from "@tailwindcss/vite";
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { imageSize } from "image-size";
 
 // File list of media/projects (served from R2, see scripts/sync-media.mjs), injected at build time
@@ -20,6 +21,13 @@ const imageSizes = Object.fromEntries(
     }),
 );
 
+// Content hash of every media file, appended as ?v= so a replaced file on R2 bypasses browser caches.
+const mediaVersions = Object.fromEntries(
+  mediaFiles
+    .filter((f) => statSync(`media${f}`).isFile())
+    .map((f) => [f, createHash("md5").update(readFileSync(`media${f}`)).digest("hex").slice(0, 8)]),
+);
+
 export default defineNuxtConfig({
   compatibilityDate: "2026-04-30",
   devtools: { enabled: true },
@@ -33,6 +41,7 @@ export default defineNuxtConfig({
     define: {
       __MEDIA_FILES__: JSON.stringify(mediaFiles),
       __IMAGE_SIZES__: JSON.stringify(imageSizes),
+      __MEDIA_VERSIONS__: JSON.stringify(mediaVersions),
     },
   },
   css: ["~/assets/css/main.css"],

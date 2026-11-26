@@ -1,23 +1,29 @@
 <template>
   <div class="flex flex-col pt-24 pb-12 md:pt-36 md:pb-24 gap-y-12 md:gap-y-24">
-    <nav class="container flex items-center justify-center overflow-x-auto scrollbar-none">
-      <div class="inline-flex gap-x-2.5">
-        <button 
-          class="button whitespace-nowrap" 
-          :class="{ active: activeTab === 'video' }" 
-          @click="activeTab = 'video'"
+    <!-- Pill selector: stays under the logo while scrolling; the inner pill slides to the active tab. -->
+    <nav class="sticky top-20 md:top-28 z-30 flex justify-center" aria-label="Archive sections">
+      <div class="relative grid grid-cols-2 p-1 rounded-full bg-black/40 backdrop-blur-md ring-1 ring-white/10">
+        <span
+          class="absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-primary transition-transform duration-[600ms] ease-[cubic-bezier(0.76,0,0.24,1)]"
+          :class="activeTab === 'photo' && 'translate-x-full'"
+          aria-hidden="true"
+        ></span>
+        <NuxtLink
+          v-for="tab in tabs"
+          :key="tab.to"
+          :to="tab.to"
+          class="relative px-6 py-2.5 text-xs uppercase leading-none text-center transition-colors duration-300"
+          :class="activeTab === tab.type ? 'text-black' : 'text-primary-dark hover:text-primary'"
+          :aria-current="activeTab === tab.type ? 'page' : undefined"
         >
-          Videos
-        </button>
-        <button 
-          class="button whitespace-nowrap" 
-          :class="{ active: activeTab === 'photo' }" 
-          @click="activeTab = 'photo'"
-        >
-          Photos
-        </button>
+          {{ tab.label }}
+        </NuxtLink>
       </div>
     </nav>
+    <!-- Switching tab slides the grids sideways: Photos comes in from the right, Videos from the left. -->
+    <div class="relative overflow-x-clip">
+    <Transition :name="activeTab === 'photo' ? 'tab-next' : 'tab-prev'">
+    <div :key="activeTab" class="flex flex-col">
     <!-- Justified rows: one height per row, each cover as wide as its own format. Two layouts, one per breakpoint. -->
     <section
       v-for="layout in layouts"
@@ -58,7 +64,14 @@
               :src="(hdPreviews && project.coverVideoHd) || project.coverVideo"
             ></video>
           </figure>
-          <div class="absolute inset-0 z-30 flex flex-col items-center justify-center p-4 opacity-0 bg-black/50 group-hover:opacity-100 transition-opacity duration-500">
+          <!-- touch screens have no hover: a blurred lower third carries the title instead -->
+          <div class="absolute inset-x-0 bottom-0 z-20 hidden [@media(hover:none)]:block px-3 pt-6 pb-2.5 bg-black/25 backdrop-blur-md [mask-image:linear-gradient(to_top,black_65%,transparent)]">
+            <div class="text-[0.625rem] font-secondary lowercase tracking-widest text-primary-dark truncate">
+              {{ project.category }}
+            </div>
+            <div class="text-xs uppercase leading-tight line-clamp-2">{{ project.title }}</div>
+          </div>
+          <div class="absolute inset-0 z-30 flex flex-col items-center justify-center p-4 opacity-0 bg-black/50 group-hover:opacity-100 transition-opacity duration-500 [@media(hover:none)]:hidden">
             <div class="w-full max-w-xl text-balance mx-auto text-center">
               <h4 class="text-xs font-secondary lowercase tracking-widest text-primary-dark mb-1">
                 {{ project.category }}
@@ -71,6 +84,9 @@
         <div v-if="row.pad > 0" :style="{ flex: `${row.pad * 100} 1 0` }" aria-hidden="true"></div>
       </div>
     </section>
+    </div>
+    </Transition>
+    </div>
   </div>
 </template>
 
@@ -80,16 +96,26 @@ import { useProjects } from "~/composables/useProjects";
 import type { Project } from "~/data/projects";
 import { playHoverVideo, pauseHoverVideo, imageSrc, imageSrcset } from "~/utils/media";
 
+// One page for /archive, /archive/videos and /archive/photos. The fixed key keeps it mounted across
+// tabs, so only the grid slides instead of the whole page fading out and in.
+definePageMeta({ path: "/archive/:tab(videos|photos)?", key: "archive" });
+
+const route = useRoute();
+const activeTab = computed(() => (route.params.tab === "photos" ? "photo" : "video"));
+const tabs = [
+  { type: "video", label: "Videos", to: "/archive/videos" },
+  { type: "photo", label: "Photos", to: "/archive/photos" },
+] as const;
+
 useSeoMeta({
-  title: "Archive",
-  ogTitle: "Archive",
+  title: () => (activeTab.value === "photo" ? "Photos — Archive" : "Videos — Archive"),
+  ogTitle: () => (activeTab.value === "photo" ? "Photos — Archive" : "Videos — Archive"),
   description: "Explore the complete portfolio and archive of works by Giuseppe Caruso.",
   ogDescription: "Explore the complete portfolio and archive of works by Giuseppe Caruso.",
 });
 
 const { projects } = useProjects();
 
-const activeTab = useState<'video' | 'photo'>('archive-active-tab', () => 'video');
 
 const filteredProjects = computed(() => {
   return projects.filter((project) => project.type === activeTab.value);
@@ -172,3 +198,45 @@ onBeforeUnmount(() => {
   }
 });
 </script>
+
+<style scoped>
+.tab-next-enter-active,
+.tab-next-leave-active,
+.tab-prev-enter-active,
+.tab-prev-leave-active {
+  transition:
+    transform 0.8s cubic-bezier(0.76, 0, 0.24, 1),
+    opacity 0.8s cubic-bezier(0.76, 0, 0.24, 1);
+}
+/* the outgoing grid floats on top of the incoming one while both slide */
+.tab-next-leave-active,
+.tab-prev-leave-active {
+  position: absolute;
+  inset: 0 0 auto 0;
+}
+.tab-next-enter-from,
+.tab-prev-leave-to {
+  transform: translateX(100%);
+  opacity: 0.3;
+}
+.tab-next-leave-to,
+.tab-prev-enter-from {
+  transform: translateX(-100%);
+  opacity: 0.3;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tab-next-enter-active,
+  .tab-next-leave-active,
+  .tab-prev-enter-active,
+  .tab-prev-leave-active {
+    transition: opacity 0.2s ease;
+  }
+  .tab-next-enter-from,
+  .tab-next-leave-to,
+  .tab-prev-enter-from,
+  .tab-prev-leave-to {
+    transform: none;
+    opacity: 0;
+  }
+}
+</style>

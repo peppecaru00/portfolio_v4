@@ -6,7 +6,8 @@
 //   node scripts/sync-media.mjs Henosis    only the folders whose name contains "Henosis"
 //
 // shortcut: re-uploads every file of the selected folders each run (~1300 objects for all),
-// add a hash manifest if it ever gets slow or costly.
+// add a hash manifest if it ever gets slow or costly. URLs carry ?v=<content hash> (nuxt.config), so a
+// replaced file gets a new URL and the long immutable cache below is safe.
 import { readdirSync, mkdirSync, writeFileSync, statSync } from "node:fs";
 import { join, dirname, extname } from "node:path";
 import { execSync } from "node:child_process";
@@ -50,7 +51,7 @@ for (const [ext, type] of Object.entries(types)) {
   const listFile = join(OUT, `upload${ext.replace(".", "-")}.json`);
   writeFileSync(listFile, JSON.stringify(group));
   execSync(
-    `npx wrangler r2 bulk put portfolio-storage --remote --filename "${listFile}" --content-type ${type} --cache-control "public, max-age=86400, stale-while-revalidate=2592000"`,
+    `npx wrangler r2 bulk put portfolio-storage --remote --filename "${listFile}" --content-type ${type} --cache-control "public, max-age=31536000, immutable"`,
     { stdio: "inherit" },
   );
 }
