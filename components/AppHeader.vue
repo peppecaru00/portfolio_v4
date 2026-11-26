@@ -45,19 +45,23 @@
           </ul>
         </div>
         <div class="flex justify-end transition-opacity duration-1000 opacity-100">
-          <nav class="flex gap-x-2 hidden md:flex">
-            <button class="uppercase cursor-pointer hover:text-primary transition-colors text-primary">en</button>
-            <button class="uppercase cursor-pointer hover:text-primary transition-colors text-primary-dark">it</button>
-          </nav>
-          <button @click="isMenuOpen = !isMenuOpen" class="uppercase cursor-pointer md:hidden">Menu</button>
+          <button
+            @click="isMenuOpen = !isMenuOpen"
+            :aria-expanded="isMenuOpen"
+            aria-controls="mobile-menu"
+            class="uppercase cursor-pointer md:hidden"
+          >
+            {{ isMenuOpen ? "Close" : "Menu" }}
+          </button>
         </div>
       </nav>
     </header>
 
     <!-- Mobile Menu -->
     <nav
-      class="fixed inset-0 w-full h-dvh bg-black text-cream-lighter flex z-30 transition-opacity duration-300 lg:hidden"
-      :class="isMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'"
+      id="mobile-menu"
+      class="fixed inset-0 w-full h-dvh bg-black flex z-30 transition-opacity duration-300 md:hidden"
+      :class="isMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none invisible'"
     >
       <div class="flex flex-col items-center justify-center flex-1 pt-24 pb-8 text-center gap-y-12">
         <ul class="flex flex-col items-center justify-center flex-1 text-lg uppercase gap-y-2">
@@ -82,22 +86,17 @@
             </NuxtLink>
           </li>
         </ul>
-        <div class="flex gap-x-4">
-          <button class="text-sm uppercase text-primary">English</button>
-          <button class="text-sm uppercase text-primary-dark hover:text-primary">Italian</button>
-        </div>
         <div>
           <ul class="text-base leading-tight flex flex-col gap-y-1 text-primary-dark [&_a]:hover:text-primary [&_a]:transition-colors flex items-center justify-center text-sm text-center md:hidden">
             <li>
-              <NuxtLink to="mailto:directedby@giuseppecaruso.com">directedby@giuseppecaruso.com</NuxtLink>
+              <NuxtLink to="mailto:giuseppe.caruso.sc@gmail.com">giuseppe.caruso.sc@gmail.com</NuxtLink>
             </li>
             <li class="flex gap-2">
-              <NuxtLink to="https://www.instagram.com/giuseppecarusodirector/" target="_blank">Instagram</NuxtLink>
-              <NuxtLink to="https://www.linkedin.com/in/giuseppe-caruso/" target="_blank">LinkedIn</NuxtLink>
-              <NuxtLink to="https://vimeo.com/giuseppecarusodirector" target="_blank">Vimeo</NuxtLink>
+              <NuxtLink to="https://www.instagram.com/peppecaruso.it/" target="_blank" rel="noopener">Instagram</NuxtLink>
+              <NuxtLink to="https://www.linkedin.com/in/giuseppecaruso00/" target="_blank" rel="noopener">LinkedIn</NuxtLink>
             </li>
             <li>
-              <NuxtLink to="tel:+39 3347043970">+39 3925808834</NuxtLink>
+              <NuxtLink to="tel:+393925808834">+39 3925808834</NuxtLink>
             </li>
           </ul>
         </div>
@@ -107,6 +106,8 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 const isMenuOpen = ref(false);
+// Close the menu on any navigation (incl. logo / back button), not only menu-link clicks.
+watch(() => useRoute().fullPath, () => (isMenuOpen.value = false));
 </script>

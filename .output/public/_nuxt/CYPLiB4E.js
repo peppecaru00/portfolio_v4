@@ -1,1 +1,0 @@
-import"./DBo4MeDU.js";const r=""+new URL("cover.BATmarDZ.gif",import.meta.url).href;export{r as default};

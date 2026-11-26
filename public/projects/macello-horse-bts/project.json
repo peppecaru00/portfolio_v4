@@ -7,5 +7,6 @@
   "services": ["Shooting", "Color Grading", "Editing"],
   "toolsUsed": ["DaVinci Resolve"],
   "shotOn": ["Lumix S5", "Lumix 20-60mm"],
-  "youtubeUrl": "https://youtu.be/98MAwX6GGG8"
+  "youtubeUrl": "https://youtu.be/98MAwX6GGG8",
+  "videoUrl": "VFX_Shooting_Day_Pinerolo.mp4"
 }

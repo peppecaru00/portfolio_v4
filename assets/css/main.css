@@ -71,7 +71,7 @@
     color: var(--color-black);
   }
 
-  @media (min-width: 48rem) {
+  @media (min-width: 48rem) and (pointer: fine) {
     * {
       cursor: none !important;
     }

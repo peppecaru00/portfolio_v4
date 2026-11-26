@@ -106,10 +106,9 @@
     </div>
     <figure class="fixed inset-0 overflow-hidden size-full opacity-45">
       <img
-        alt="About background"
+        alt=""
         class="absolute inset-0 w-full h-full object-cover transition-opacity duration-300 pointer-events-none"
         height="1066"
-        loading="lazy"
         src="/about-bg.webp"
         width="1600"
       />

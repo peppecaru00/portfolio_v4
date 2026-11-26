@@ -6,7 +6,11 @@ export interface Project {
   category: string;
   year: string;
   image: string;
+  /** Width / height of the cover image. */
+  coverRatio: number;
   videoUrl?: string;
+  /** All videos of the project; videoUrl is the first one. */
+  videos: string[];
   photos?: string[];
   photosUrl?: string | string[];
   aspectRatio?: string;
@@ -14,14 +18,24 @@ export interface Project {
   metaData?: Record<string, any>;
   coverVideo?: string;
   type: "video" | "photo";
+  gallery: string[];
 }
+
+declare const __MEDIA_FILES__: string[];
+declare const __IMAGE_SIZES__: Record<string, [number, number]>;
+
+/** Width / height of a gallery image (remote images, unknown at build time, default to 3:2). */
+export const imageRatio = (src: string): number => {
+  const [w, h] = __IMAGE_SIZES__[src] ?? [3, 2];
+  return w / h;
+};
 
 const projectFiles = import.meta.glob("/public/projects/*/project.json", {
   eager: true,
   import: "default",
 });
-const coverFiles = import.meta.glob("/public/projects/**/*.{jpg,jpeg,png,webp,gif,mp4,webm,mov}");
-const videoFiles = import.meta.glob("/public/projects/**/*.{mp4,webm,mov}");
+const videoExt = /\.(mp4|webm|mov)$/i;
+const imageExt = /\.(jpe?g|png|webp|gif)$/i;
 
 export const projects: Project[] = Object.entries(projectFiles).map(
   ([path, meta]: [string, any]) => {
@@ -47,46 +61,41 @@ export const projects: Project[] = Object.entries(projectFiles).map(
       ...rest
     } = meta;
 
-    const projectPathPrefix = `/public/projects/${id}/`;
-    const assets = Object.keys(coverFiles).filter((f) =>
-      f.replace(/\\/g, "/").startsWith(projectPathPrefix),
-    );
+    const projectPathPrefix = `/projects/${id}/`;
+    const assets = __MEDIA_FILES__.filter((f) => f.startsWith(projectPathPrefix));
 
     let resolvedImage = "";
-    let resolvedVideo = videoUrl;
+    // videoUrl may be a single file or a list of files
+    const videoList: string[] = Array.isArray(videoUrl) ? videoUrl : videoUrl ? [videoUrl] : [];
+    let resolvedVideo = videoList[0];
     let coverVideoUrl = coverVideo || "";
 
     // 1. Resolve Image and Cover Video from assets
     for (const file of assets) {
-      const lowerFile = file.toLowerCase();
-      const isVideo = lowerFile.endsWith(".mp4") || lowerFile.endsWith(".webm") || lowerFile.endsWith(".mov");
-      const isCover = lowerFile.includes("cover.");
-
-      if (isCover) {
-        if (isVideo) {
-          coverVideoUrl = file.replace("/public", "");
-        } else {
-          resolvedImage = file.replace("/public", "");
-        }
+      if (file.toLowerCase().includes("cover.")) {
+        if (videoExt.test(file)) coverVideoUrl = file;
+        else if (imageExt.test(file)) resolvedImage = file;
       }
     }
 
+    // Small hover clip for the archive cards; falls back to cover.mp4.
+    const previewFile = assets.find((f) => f.endsWith("/preview.mp4"));
+
     // 2. Resolve Main Video
-    const mainVideoFile = Object.keys(videoFiles).find((f) => {
-      const normalizedF = f.replace(/\\/g, "/");
-      return normalizedF.startsWith(projectPathPrefix) && !normalizedF.includes("/cover.");
-    });
+    const mainVideoFile = assets.find(
+      (f) => videoExt.test(f) && !f.includes("/cover.") && f !== previewFile,
+    );
 
     // If project.json didn't provide a videoUrl, try to find the best match
     if (!resolvedVideo) {
       if (mainVideoFile) {
-        resolvedVideo = mainVideoFile.replace("/public", "");
+        resolvedVideo = mainVideoFile;
       } else if (coverVideoUrl) {
         resolvedVideo = coverVideoUrl;
       }
     }
 
-    // 3. Resolve Photos from AWS S3 or remote URLs
+    // 3. Resolve Photos from remote URLs
     let resolvedPhotos: string[] = [];
     const rawPhotosList = photosUrl || photosUrls;
 
@@ -123,14 +132,19 @@ export const projects: Project[] = Object.entries(projectFiles).map(
       category: category || "",
       year: year || (date ? date.split("-")[0] : "") || "",
       image: resolvedImage,
+      coverRatio: imageRatio(resolvedImage),
       videoUrl: resolveMediaUrl(resolvedVideo),
+      videos: videoList.length > 1 ? videoList.map(resolveMediaUrl) : resolvedVideo ? [resolveMediaUrl(resolvedVideo)] : [],
       photos: resolvedPhotos,
       photosUrl: rawPhotosList,
       aspectRatio: aspectRatio,
       description: description,
       metaData: rest,
-      coverVideo: resolveMediaUrl(coverVideoUrl),
+      coverVideo: previewFile || resolveMediaUrl(coverVideoUrl),
       type: projectType,
+      gallery: resolvedPhotos.length
+        ? resolvedPhotos
+        : assets.filter((f) => f.startsWith(`${projectPathPrefix}images/`) && imageExt.test(f)),
     };
   },
 ).sort((a, b) => b.year.localeCompare(a.year));

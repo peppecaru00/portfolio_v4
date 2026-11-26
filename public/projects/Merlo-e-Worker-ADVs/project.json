@@ -8,5 +8,6 @@
   "solution": "Simple but effective cuts, text tracking to highlight key features of the product and color grading to enhance the overall look.",
   "services": ["Editing", "Color Grading"],
   "toolsUsed": ["DaVinci Resolve"],
-  "galleryAspectRatio": "vertical"
+  "galleryAspectRatio": "vertical",
+  "videoUrl": ["merlo_sicurezza.mp4", "merlo_comfort.mp4", "merlo_efficienza.mp4"]
 }

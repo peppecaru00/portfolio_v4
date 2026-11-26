@@ -8,7 +8,7 @@ const featuredProjects = [...projects]
   .sort((a, b) => b.year.localeCompare(a.year))
   .slice(0, 6);
 
-const heroVideoUrl = resolveMediaUrl("https://peppecaruso-portfolio-storage.s3.eu-north-1.amazonaws.com/showreel_2.mp4");
+const heroVideoUrl = resolveMediaUrl("showreel_2.mp4");
 
 useSeoMeta({
   title: "Home",

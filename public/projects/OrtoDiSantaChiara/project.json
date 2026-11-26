@@ -13,7 +13,7 @@
     "Lumix S9",
     "Lumix S 20-60mm"
   ],
-  "videoUrl": "https://peppecaruso-portfolio-storage.s3.eu-north-1.amazonaws.com/OrtoDiSantaChiara_2.mp4",
+  "videoUrl": ["OrtoDiSantaChiara.mp4", "OrtoDiSantaChiara_2.mp4"],
   "toolsUsed": [
     "DaVinci Resolve"
   ]

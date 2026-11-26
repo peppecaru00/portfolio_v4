@@ -8,5 +8,5 @@
   "services": ["Shooting", "Color Grading"],
   "toolsUsed": ["DaVinci Resolve"],
   "shotOn": ["RED Scarlet-W 5K", "Lumix S5", "Samyang Cine VDSLR Primes"],
-  "videoUrl": "https://peppecaruso-portfolio-storage.s3.eu-north-1.amazonaws.com/fragile_h265_1440_grain.mp4"
+  "videoUrl": "fragile_h265_1440_grain_logos.mp4"
 }
