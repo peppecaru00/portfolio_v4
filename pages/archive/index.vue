@@ -98,7 +98,12 @@ import { playHoverVideo, pauseHoverVideo, imageSrc, imageSrcset } from "~/utils/
 
 // One page for /archive, /archive/videos and /archive/photos. The fixed key keeps it mounted across
 // tabs, so only the grid slides instead of the whole page fading out and in.
-definePageMeta({ path: "/archive/:tab(videos|photos)?", key: "archive" });
+// Between tabs the router doesn't jump to the top: the watch on activeTab glides there instead.
+definePageMeta({
+  path: "/archive/:tab(videos|photos)?",
+  key: "archive",
+  scrollToTop: (to, from) => to.name !== from.name,
+});
 
 const route = useRoute();
 const activeTab = computed(() => (route.params.tab === "photos" ? "photo" : "video"));
@@ -174,7 +179,28 @@ const observeElements = () => {
   });
 };
 
+// Same curve and length as the grid swipe, so the page rises while the grids slide.
+const easeInOut = (t: number) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
+let scrollFrame = 0;
+const glideToTop = () => {
+  cancelAnimationFrame(scrollFrame);
+  const start = scrollY;
+  if (!start) return;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return scrollTo(0, 0);
+  const duration = Math.min(1100, 500 + start / 6);
+  const t0 = performance.now();
+  const step = (now: number) => {
+    const t = Math.min(1, (now - t0) / duration);
+    scrollTo(0, start * (1 - easeInOut(t)));
+    if (t < 1) scrollFrame = requestAnimationFrame(step);
+  };
+  scrollFrame = requestAnimationFrame(step);
+};
+// a wheel or touch stops the glide instead of fighting it
+const stopGlide = () => cancelAnimationFrame(scrollFrame);
+
 watch(activeTab, () => {
+  glideToTop();
   nextTick(() => {
     observeElements();
   });
@@ -190,9 +216,14 @@ onMounted(() => {
   canHover = matchMedia("(hover: hover)").matches;
   hdPreviews.value = devicePixelRatio >= 1.5 || innerWidth >= 2000;
   observeElements();
+  addEventListener("wheel", stopGlide, { passive: true });
+  addEventListener("touchstart", stopGlide, { passive: true });
 });
 
 onBeforeUnmount(() => {
+  stopGlide();
+  removeEventListener("wheel", stopGlide);
+  removeEventListener("touchstart", stopGlide);
   if (observer) {
     observer.disconnect();
   }
