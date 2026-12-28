@@ -1,3 +1,5 @@
+import media from "~/data/media.json";
+
 /**
  * Where large videos live. Change this one line to switch hosting provider.
  * In project.json, write only the file name (e.g. "videoUrl": "Pasta_4k.mp4").
@@ -10,8 +12,10 @@ export const MEDIA_BASE = "https://pub-977914d792d946c3828817605b4a0812.r2.dev";
  * - "/other.webp" (file in /public) or "https://..." (full URL) → unchanged
  * - "file.mp4" or "folder/file.mp4" (bare key) → MEDIA_BASE + key
  */
-declare const __MEDIA_VERSIONS__: Record<string, string>;
-const version = (path: string) => (__MEDIA_VERSIONS__[path] ? `?v=${__MEDIA_VERSIONS__[path]}` : "");
+const version = (path: string) => {
+  const v = (media as Record<string, { v: string }>)[path]?.v;
+  return v ? `?v=${v}` : "";
+};
 // Folder names may hold spaces and commas, which would also split a srcset list.
 const encodePath = (path: string) => path.split("/").map(encodeURIComponent).join("/");
 

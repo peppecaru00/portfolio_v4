@@ -1,3 +1,4 @@
+import media from "~/data/media.json";
 import { resolveMediaUrl } from "~/utils/media";
 
 export interface Project {
@@ -23,12 +24,12 @@ export interface Project {
   gallery: string[];
 }
 
-declare const __MEDIA_FILES__: string[];
-declare const __IMAGE_SIZES__: Record<string, [number, number]>;
+// Every file of media/projects that is on Cloudflare, written by scripts/sync-media.mjs.
+const mediaFiles = Object.keys(media);
 
 /** Width / height of a gallery image (remote images, unknown at build time, default to 3:2). */
 export const imageRatio = (src: string): number => {
-  const [w, h] = __IMAGE_SIZES__[src] ?? [3, 2];
+  const [w = 3, h = 2] = (media as Record<string, { size?: number[] }>)[src]?.size ?? [];
   return w / h;
 };
 
@@ -64,7 +65,7 @@ export const projects: Project[] = Object.entries(projectFiles).map(
     } = meta;
 
     const projectPathPrefix = `/projects/${id}/`;
-    const assets = __MEDIA_FILES__.filter((f) => f.startsWith(projectPathPrefix));
+    const assets = mediaFiles.filter((f) => f.startsWith(projectPathPrefix));
 
     let resolvedImage = "";
     // videoUrl may be a single file or a list of files
