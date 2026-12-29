@@ -6,6 +6,8 @@ export interface Project {
   title: string;
   category: string;
   year: string;
+  /** "2026-12-22", or just the year when project.json has no date; newest first in every list. */
+  date: string;
   image: string;
   /** Width / height of the cover image. */
   coverRatio: number;
@@ -135,6 +137,7 @@ export const projects: Project[] = Object.entries(projectFiles).map(
       title: title || id,
       category: category || "",
       year: year || (date ? date.split("-")[0] : "") || "",
+      date: date || year || "",
       image: resolvedImage,
       coverRatio: imageRatio(resolvedImage),
       videoUrl: resolveMediaUrl(resolvedVideo),
@@ -152,4 +155,4 @@ export const projects: Project[] = Object.entries(projectFiles).map(
         : assets.filter((f) => f.startsWith(`${projectPathPrefix}images/`) && imageExt.test(f)),
     };
   },
-).sort((a, b) => b.year.localeCompare(a.year));
+).sort((a, b) => b.date.localeCompare(a.date));
